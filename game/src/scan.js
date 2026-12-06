@@ -1,7 +1,7 @@
 // Starward: the scanner and the discovery log. One job: what a scan reveals, what
 // reaching a site records, and what each find pays — the heart of the exploration.
 
-import { SCAN, SITES_TO_COMPLETE } from './config.js';
+import { SCAN, SCORE_SOL_BONUS, SCORE_SOL_PAR } from './config.js';
 import { discoverySites } from './world.js';
 
 /** A fresh survey state: full tanks, an empty log, nothing charted yet. */
@@ -79,7 +79,7 @@ function applyDiscovery(state, world, site) {
     state.gateOnline = true;
     sub += ' · THE JUMP GATE IS ONLINE';
   }
-  addLog(state, `Discovered: ${site.name} (${state.discoveredCount}/${SITES_TO_COMPLETE})`, 'discovery');
+  addLog(state, `Discovered: ${site.name} (${state.discoveredCount}/${discoverySites(world).length})`, 'discovery');
   showBanner(state, `${site.name.toUpperCase()} DISCOVERED`, sub);
   return site;
 }
@@ -100,12 +100,22 @@ export function checkDiscoveries(state, world, ship) {
   return found;
 }
 
-/** Whether the survey is complete: every discoverable site charted. */
-export function surveyComplete(state) {
-  return state.discoveredCount >= SITES_TO_COMPLETE;
+/** Whether the survey is complete: every discoverable site in this world charted. */
+export function surveyComplete(state, world) {
+  return state.discoveredCount >= discoverySites(world).length;
 }
 
-/** The final score: data plus twice the salvage. */
-export function finalScore(state) {
-  return state.data + state.salvage * 2;
+/**
+ * The score: data plus twice the salvage. On completion, efficiency counts too —
+ * the fuel and hull you bring home, plus a bonus for every Sol under par — so how
+ * you flew matters, not just whether you finished.
+ */
+export function finalScore(state, completed = false) {
+  let score = state.data + state.salvage * 2;
+  if (completed) {
+    score += Math.max(0, Math.ceil(state.fuel));
+    score += Math.max(0, Math.ceil(state.hull));
+    score += Math.max(0, SCORE_SOL_PAR - state.sol) * SCORE_SOL_BONUS;
+  }
+  return score;
 }

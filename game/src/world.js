@@ -88,7 +88,7 @@ export function stepWorld(world, dt) {
     const dx = a.x - a.field.x;
     const dy = a.y - a.field.y;
     const d = Math.hypot(dx, dy);
-    if (d > a.field.r) {
+    if (d > a.field.r && d > 0.01) {
       a.x = a.field.x - (dx / d) * (a.field.r - 10);
       a.y = a.field.y - (dy / d) * (a.field.r - 10);
     }

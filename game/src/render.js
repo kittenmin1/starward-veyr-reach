@@ -512,12 +512,7 @@ export function createRenderer(canvas) {
     for (const site of world.sites) {
       const x = ox + site.x * sx;
       const y = oy + site.y * sy;
-      if (!site.revealed) {
-        ctx.fillStyle = 'rgba(159,176,208,0.5)';
-        ctx.font = '600 13px system-ui, sans-serif';
-        ctx.fillText('?', x, y);
-        continue;
-      }
+      if (!site.revealed) continue;
       ctx.fillStyle = site.kind === 'station' ? '#e8c85a' : site.discovered ? CYAN : GOLD;
       ctx.beginPath();
       ctx.arc(x, y, site.kind === 'planet' ? 7 : 5, 0, Math.PI * 2);
@@ -581,6 +576,22 @@ export function createRenderer(canvas) {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
+    // Starfield with parallax, in screen space (its coordinates are computed
+    // against the view, so it must be painted before the world transform —
+    // inside it, the camera translation would shift the stars a second time).
+    for (const star of world.stars) {
+      const f = [0.25, 0.5, 0.8][star.layer];
+      const sx = mod(star.x - camera.x * f + VIEW_WIDTH / 2, VIEW_WIDTH + 40) - 20;
+      const sy = mod(star.y - camera.y * f + VIEW_HEIGHT / 2, VIEW_HEIGHT + 40) - 20;
+      const tw = 0.55 + 0.45 * Math.sin(now * 1.5 + star.twinkle);
+      ctx.globalAlpha = tw * (0.5 + star.layer * 0.2);
+      ctx.fillStyle = '#dfe8ff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, star.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     ctx.save();
     ctx.translate(-camera.x + VIEW_WIDTH / 2, -camera.y + VIEW_HEIGHT / 2);
 
@@ -594,20 +605,6 @@ export function createRenderer(canvas) {
       ctx.arc(neb.x, neb.y, neb.r, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    // Starfield with parallax: each layer drifts at its own rate.
-    for (const star of world.stars) {
-      const f = [0.25, 0.5, 0.8][star.layer];
-      const sx = mod(star.x - camera.x * f + VIEW_WIDTH / 2, VIEW_WIDTH + 40) - 20;
-      const sy = mod(star.y - camera.y * f + VIEW_HEIGHT / 2, VIEW_HEIGHT + 40) - 20;
-      const tw = 0.55 + 0.45 * Math.sin(now * 1.5 + star.twinkle);
-      ctx.globalAlpha = tw * (0.5 + star.layer * 0.2);
-      ctx.fillStyle = '#dfe8ff';
-      ctx.beginPath();
-      ctx.arc(sx, sy, star.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
 
     // Asteroid field boundaries.
     ctx.strokeStyle = 'rgba(159,176,208,0.18)';
@@ -716,7 +713,7 @@ export function createRenderer(canvas) {
         'All 12 sites of the Veyr Reach are charted.',
         'The beacon sings, the gate stands open, and the archive is full.',
         '',
-        `Data ${state.data} · Salvage ${state.salvage} · Final score ${finalScore(state)}`,
+        `Data ${state.data} · Salvage ${state.salvage} · Final score ${finalScore(state, true)}`,
         `Finished on Sol ${state.sol} in ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} · Fuel left ${Math.ceil(state.fuel)}`,
         '',
         'Pilot Marek, the Reach is yours.',

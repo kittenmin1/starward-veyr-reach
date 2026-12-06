@@ -6,7 +6,7 @@
 // that scene instead of running the loop, paints it twice and sets window.__shotReady
 // for a screenshot — the kit starter's shot pattern.
 
-import { GATE, SOL_SECONDS, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
+import { GATE, SOL_SECONDS, STRANDED_SECONDS, STRANDED_SPEED, VIEW_HEIGHT, VIEW_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
 import { createWorld, stepWorld } from './world.js';
 import { ACTION_CONFIRM, ACTION_MAP, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, createInput } from './input.js';
 import { createShip, refillAt, stepRefill, stepShip } from './ship.js';
@@ -82,7 +82,7 @@ function runGame() {
 
   function completeGame() {
     screen = 'complete';
-    announce(`Survey complete. Final score ${finalScore(state)}.`);
+    announce(`Survey complete. Final score ${finalScore(state, true)}.`);
   }
 
   function handleActions() {
@@ -171,9 +171,9 @@ function runGame() {
 
     // Stranded: out of fuel, barely moving, nowhere to refill.
     const speed = Math.hypot(ship.vx, ship.vy);
-    if (state.fuel <= 0 && speed < 6 && !refillAt(ship, world)) {
+    if (state.fuel <= 0 && speed < STRANDED_SPEED && !refillAt(ship, world)) {
       state.strandedFor += STEP;
-      if (state.strandedFor > 10) {
+      if (state.strandedFor > STRANDED_SECONDS) {
         endGame('Out of fuel and adrift, too far from any refill to be reached.');
         return;
       }
@@ -185,7 +185,7 @@ function runGame() {
       endGame('The hull gave out among the asteroids.');
       return;
     }
-    if (surveyComplete(state)) completeGame();
+    if (surveyComplete(state, world)) completeGame();
   }
 
   function frame(now) {

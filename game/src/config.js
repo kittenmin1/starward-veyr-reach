@@ -96,6 +96,10 @@ export const NEBULAE = [
 /** How many sites the survey must chart to complete the mission. */
 export const SITES_TO_COMPLETE = 12;
 
+/** Completion scoring: efficiency counts. Finishing under par Sol pays a bonus per Sol. */
+export const SCORE_SOL_PAR = 8;
+export const SCORE_SOL_BONUS = 25;
+
 /** Hull lost on an asteroid hit, and the brief invulnerability after one. */
 export const ASTEROID_HIT_DAMAGE = 12;
 export const ASTEROID_HIT_COOLDOWN = 1.2;
